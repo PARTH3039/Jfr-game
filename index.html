@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mischief Game</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+    width:100%;
+    height:100%;
+    font-family: Arial, sans-serif;
+    overflow:hidden;
+    position:relative;
+    background: linear-gradient(135deg,#ffb6c1,#d8bfd8);
+    transition: background 0.5s ease;
+}
+
+/* Ice rink full screen image */
+#iceRink {
+    position:absolute;
+    top:0; left:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    z-index:-1;
+    display:none;
+}
+
+/* Question Screen */
+#questionScreen {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    width:100%;
+    height:100%;
+    z-index:10;
+    position:relative;
+}
+
+#questionScreen h1 {
+    font-size:32px;
+    font-weight:bold;
+    color:#fff;
+    text-shadow: 3px 3px 6px #000;
+    margin-bottom:40px;
+    text-align:center;
+    transition: color 0.3s ease;
+}
+
+button {
+    font-size:22px;
+    padding:14px 35px;
+    margin:20px;
+    cursor:pointer;
+    border:none;
+    border-radius:14px;
+    transition: all 0.2s ease;
+    position:relative;
+    font-weight:bold;
+    text-shadow:1px 1px 2px #000;
+}
+
+#yes { background-color:#28a745; color:white; }
+#no { background-color:#dc3545; color:white; }
+
+/* NO rock */
+.stoneBtn {
+    width:70px;
+    height:70px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    position:absolute;
+    cursor:pointer;
+    z-index:20;
+    user-select:none;
+    pointer-events:auto;
+}
+
+.stoneBtn img {
+    width:100%;
+    height:100%;
+}
+
+/* Final Screen */
+#finalScreen {
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    position:absolute;
+    width:100%;
+    height:100%;
+    top:0; left:0;
+    background-size:cover;
+}
+
+#finalScreen img#meme {
+    max-width:400px;
+    max-height:400px;
+    border-radius:20px;
+    margin-bottom:20px;
+    animation:popIn 0.5s ease;
+}
+
+#finalScreen h2 {
+    font-size:26px;
+    font-weight:bold;
+    color:#fff;
+    text-align:center;
+    margin-bottom:20px;
+    text-shadow:2px 2px 4px #000;
+}
+
+/* Confetti */
+.confetti {
+    position:absolute;
+    width:50px;
+    height:50px;
+    pointer-events:none;
+}
+
+@keyframes popIn {
+    0%{ transform:scale(0); }
+    100%{ transform:scale(1); }
+}
+</style>
+</head>
+<body>
+
+<!-- Ice rink full-screen -->
+<img id="iceRink" src="https://i.ibb.co/1GzFtPSM/Screenshot-2026-02-07-at-6-03-09-AM.png" alt="Ice Rink">
+
+<!-- Audio -->
+<audio id="slideSound" src="https://voicebot.su/uploads/sounds/14/13098/13098.mp3" preload="auto"></audio>
+<audio id="cheerSound" src="https://voicebot.su/uploads/sounds/14/universfield-festive-birthday-horn-250238.mp3" preload="auto" muted></audio>
+
+<!-- Question Screen -->
+<div id="questionScreen">
+    <h1>Still up for a little mischief together? 😏</h1>
+    <button id="yes">YES</button>
+    <button id="no">NO</button>
+</div>
+
+<!-- Final Screen -->
+<div id="finalScreen">
+    <img id="meme" src="https://media1.tenor.com/m/gCc1GD_MgicAAAAC/kristigocouple2024.gif" alt="Slipping Meme">
+    <h2>Haha! You slid straight into mischief Jeffery 😏!</h2>
+</div>
+
+<script>
+const noBtn = document.getElementById('no');
+const yesBtn = document.getElementById('yes');
+const questionScreen = document.getElementById('questionScreen');
+const finalScreen = document.getElementById('finalScreen');
+const iceRink = document.getElementById('iceRink');
+const slideSound = document.getElementById('slideSound');
+const cheerSound = document.getElementById('cheerSound');
+const body = document.body;
+const questionText = document.querySelector('#questionScreen h1');
+
+const noRockURL = 'https://i.ibb.co/BH1c96L9/Screenshot-2026-02-07-at-5-56-06-AM.png';
+const confettiRockURL = 'https://i.ibb.co/8nKJ6Y9P/Pngtree-ice-hockey-wheel-23125425.png';
+const confettiBroomURL = 'https://i.ibb.co/3GWFpPw/Pngtree-curling-competition-hand-drawn-5781275.png';
+
+let noRock;
+let rockPos = {x:0, y:0};
+let rockVel = {x:4, y:3};
+
+// Start NO rock movement
+function startNoRock(event) {
+    // Play sliding sound
+    slideSound.currentTime = 0;
+    slideSound.play().catch(()=>{console.log('Touch/click required')});
+
+    // Show ice rink
+    iceRink.style.display = 'block';
+    questionText.style.color = 'black';
+
+    const rect = noBtn.getBoundingClientRect();
+    const startX = rect.left;
+    const startY = rect.top;
+
+    noBtn.style.display = 'none';
+
+    if(!noRock) {
+        noRock = document.createElement('div');
+        noRock.classList.add('stoneBtn');
+        rockPos.x = startX;
+        rockPos.y = startY;
+        noRock.style.left = rockPos.x + 'px';
+        noRock.style.top = rockPos.y + 'px';
+        noRock.innerHTML = `<img src="${noRockURL}"><span style="position:absolute; top:5px; left:10px; color:white; font-weight:bold; text-shadow:1px 1px 2px #000;">NO</span>`;
+        document.body.appendChild(noRock);
+        requestAnimationFrame(updateRock);
+    }
+
+    event.preventDefault();
+}
+
+// Smooth NO rock motion
+function updateRock() {
+    if(!noRock) return;
+
+    rockPos.x += rockVel.x;
+    rockPos.y += rockVel.y;
+
+    if(rockPos.x < 0 || rockPos.x > window.innerWidth - 70) rockVel.x *= -1;
+    if(rockPos.y < 0 || rockPos.y > window.innerHeight - 70) rockVel.y *= -1;
+
+    noRock.style.left = rockPos.x + 'px';
+    noRock.style.top = rockPos.y + 'px';
+    noRock.style.transform = `rotate(${rockPos.x+rockPos.y}deg)`;
+
+    requestAnimationFrame(updateRock);
+}
+
+// NO touch / click
+noBtn.addEventListener('touchstart', startNoRock);
+noBtn.addEventListener('click', startNoRock);
+
+// YES click
+yesBtn.addEventListener('click', () => {
+    // Play cheer sound
+    cheerSound.muted = false;
+    cheerSound.currentTime = 0;
+    cheerSound.play().catch(()=>{console.log('Touch required')});
+
+    // Show final screen
+    questionScreen.style.display='none';
+    finalScreen.style.display='flex';
+    createConfetti(25);
+
+    // Reset background to pink-purple
+    body.style.background = 'linear-gradient(135deg,#ffb6c1,#d8bfd8)';
+    iceRink.style.display = 'none';
+    if(noRock) { noRock.remove(); noRock = null; }
+});
+
+// Confetti
+function createConfetti(count){
+    const centerX = window.innerWidth/2;
+    const centerY = window.innerHeight/2;
+    for(let i=0;i<count;i++){
+        const confetti = document.createElement('img');
+        confetti.classList.add('confetti');
+        confetti.src = i % 2 === 0 ? confettiRockURL : confettiBroomURL;
+        confetti.style.left = centerX+'px';
+        confetti.style.top = centerY+'px';
+        document.body.appendChild(confetti);
+
+        const angle = Math.random()*2*Math.PI;
+        const speed = 2 + Math.random()*3;
+        const rot = Math.random()*360;
+
+        animateConfetti(confetti, angle, speed, rot);
+    }
+}
+
+function animateConfetti(el, angle, speed, rot) {
+    let x = parseFloat(el.style.left);
+    let y = parseFloat(el.style.top);
+    let rotation = rot;
+    let dx = Math.cos(angle)*speed;
+    let dy = Math.sin(angle)*speed;
+    let bounceCount = 0;
+
+    function move(){
+        x += dx;
+        y += dy;
+        rotation += 5;
+
+        if(x<0 || x>window.innerWidth-50){ dx=-dx; bounceCount++; }
+        if(y<0 || y>window.innerHeight-50){ dy=-dy; bounceCount++; }
+
+        if(bounceCount>15){ el.remove(); return; }
+
+        el.style.left = x+'px';
+        el.style.top = y+'px';
+        el.style.transform = `rotate(${rotation}deg)`;
+        requestAnimationFrame(move);
+    }
+    move();
+}
+</script>
+</body>
+</html>
